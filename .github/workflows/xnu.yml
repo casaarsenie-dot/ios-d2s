@@ -1,3 +1,4 @@
+# d2s: SMP8 build (patch 0137 carried over from d2s-smp)
 name: xnu
 
 on:
