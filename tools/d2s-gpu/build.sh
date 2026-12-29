@@ -4,6 +4,7 @@
 #   out/d2sgpu-test        command-line program
 #   out/d2sgpu-test.dylib  the same test, run once inside backboardd
 #                          (inserted with the d2senv boot-arg)
+#   out/d2s-surfdump       writes live IOSurfaces' pixels to files
 set -eu
 cd "$(dirname "$0")"
 mkdir -p out
@@ -13,7 +14,8 @@ LIBS="-framework IOKit -framework CoreFoundation"
 $CC -o out/d2sgpu-test d2sgpu-test.c $LIBS
 $CC -dynamiclib -DD2SGPU_DYLIB -install_name /usr/lib/d2sgpu-test.dylib \
 	-o out/d2sgpu-test.dylib d2sgpu-test.c $LIBS
-for f in out/d2sgpu-test out/d2sgpu-test.dylib; do
+$CC -o out/d2s-surfdump d2s-surfdump.c -framework IOSurface -framework CoreFoundation
+for f in out/d2sgpu-test out/d2sgpu-test.dylib out/d2s-surfdump; do
 	codesign -f -s - "$f"
 	file "$f"
 done
