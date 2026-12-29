@@ -57,6 +57,8 @@ jobs:
           D2S_DIR="$(cd "$(dirname "$0")" && pwd)"
           git checkout -- .
           git apply "$D2S_DIR/xnu_core_changes.patch"
+          # Exynos 9825 A55/A75 (DynamIQ, MT=1) MPIDR -> ADT/PSCI numbering; from the d2s-smp branch
+          git apply "$D2S_DIR/0137-d2s-dynamiq-mpidr-normalize.patch"
           cp -R "$D2S_DIR/bsd/." bsd/
           cp -R "$D2S_DIR/iokit/." iokit/
           EOF
