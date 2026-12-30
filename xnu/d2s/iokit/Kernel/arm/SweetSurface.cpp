@@ -454,9 +454,32 @@ sweet_surface_layout(SweetSurface *s, OSDictionary *props)
 	/* B1L-0099/0103: Mali-G76 requires 64-byte aligned rows for zero-copy import. */
 	if ((s->bytesPerRow & (SWEET_SURFACE_ROW_ALIGN - 1)) != 0 &&
 	    props->getObject("IOSurfacePlaneInfo") == NULL) {
+		/*
+		 * d2s_row_round: 0 = never, 1 = backboardd only (default), 2 = backboardd + SpringBoard (old).
+		 * A client that drew into the surface with the pitch it asked for (e.g. 32-byte rows)
+		 * is sheared if we silently widen the rows afterwards (Control Center glyph noise).
+		 */
+		static int row_round_mode = -1;
+		static uint32_t row_round_logged = 0;
 		char who[32];
+		if (row_round_mode < 0) {
+			uint32_t v = 1;
+			if (PE_parse_boot_argn("d2s_row_round", &v, sizeof(v))) {
+				row_round_mode = (int)v;
+			} else {
+				row_round_mode = 1;
+			}
+		}
 		proc_selfname(who, sizeof(who));
-		if (strcmp(who, "backboardd") == 0 || strcmp(who, "SpringBoard") == 0) {
+		bool is_bb = (strcmp(who, "backboardd") == 0);
+		bool is_sb = (strcmp(who, "SpringBoard") == 0);
+		bool do_round = (row_round_mode >= 1 && is_bb) || (row_round_mode >= 2 && is_sb);
+		if (row_round_logged < 64) {
+			row_round_logged++;
+			IOLog("SWEET SURF: rowalign %s %ux%u fmt 0x%x bpr %u %s\n", who, s->width, s->height,
+			    s->pixelFormat, s->bytesPerRow, do_round ? "ROUNDED to 64" : "kept");
+		}
+		if (do_round) {
 			s->bytesPerRow = (s->bytesPerRow + SWEET_SURFACE_ROW_ALIGN - 1) &
 			    ~(uint32_t)(SWEET_SURFACE_ROW_ALIGN - 1);
 		}
